@@ -708,7 +708,7 @@ Pull requests are welcome! If you have ideas for improvements—performance twea
 - Pagination: `SliceResult<T>`, `CursorResult<T>`, `PagedResult<T>`
 - Async pipeline operators: `ResultAsyncExtensions`
 - Monadic composition, validation, and inspection APIs
-- Designed to support any .NET hosting model (Server, WASM, Azure Functions)
+- Designed to support any .NET hosting model (Server, WASM, Console)
 
 ---
 
