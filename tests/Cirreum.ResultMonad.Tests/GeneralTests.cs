@@ -104,7 +104,7 @@ public class GeneralTests {
 	[TestMethod]
 	public void FromOptional_Empty_DirectException_ShouldReturnFailureWithProvidedError() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var error = new InvalidOperationException("not found");
 
 		// Act
@@ -133,7 +133,7 @@ public class GeneralTests {
 	[TestMethod]
 	public void FromOptional_Empty_ErrorMessage_ShouldReturnFailureWithInvalidOperationException() {
 		// Arrange
-		var optional = Optional<string>.Empty;
+		var optional = Optional<string>.None;
 
 		// Act
 		var result = Result.FromOptional(optional, "Value not found");
@@ -161,7 +161,7 @@ public class GeneralTests {
 	[TestMethod]
 	public void FromOptional_Empty_ErrorFactory_ShouldReturnFailureWithFactoryError() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var error = new ArgumentException("created by factory");
 		var factoryCalled = false;
 
@@ -180,7 +180,7 @@ public class GeneralTests {
 	[TestMethod]
 	public void FromOptional_DirectException_NullError_ShouldThrow() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act & Assert
 		var exception = Assert.ThrowsExactly<ArgumentNullException>(() =>
@@ -192,7 +192,7 @@ public class GeneralTests {
 	[TestMethod]
 	public void FromOptional_ErrorMessage_NullOrEmpty_ShouldThrow() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act & Assert - null message
 		string? nullMessage = null;
@@ -211,7 +211,7 @@ public class GeneralTests {
 	[TestMethod]
 	public void FromOptional_ErrorFactory_NullFactory_ShouldThrow() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act & Assert
 		var exception = Assert.ThrowsExactly<ArgumentNullException>(() =>
@@ -224,7 +224,7 @@ public class GeneralTests {
 	public void FromOptional_WithNullableType_ShouldWorkCorrectly() {
 		// Arrange
 		var optionalWithValue = Optional.From("test");
-		var optionalEmpty = Optional<string>.Empty;
+		var optionalEmpty = Optional<string>.None;
 
 		// Act
 		var resultWithValue = Result.FromOptional(optionalWithValue, "Not found");
@@ -242,7 +242,7 @@ public class GeneralTests {
 	public void FromOptional_Chaining_WithOptionalToResult() {
 		// Arrange
 		static Optional<int> FindUserId(string username) =>
-			username == "admin" ? Optional.From(1) : Optional<int>.Empty;
+			username == "admin" ? Optional.From(1) : Optional<int>.None;
 
 		// Act
 		var result = Result

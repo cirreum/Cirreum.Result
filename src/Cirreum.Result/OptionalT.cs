@@ -17,7 +17,65 @@ using System.Text.Json.Serialization;
 /// </remarks>
 /// <typeparam name="T">The type of the value when present.</typeparam>
 [JsonConverter(typeof(OptionalJsonConverterFactory))]
+#if NET11_0_OR_GREATER
+[System.Runtime.CompilerServices.Union]
+public readonly struct Optional<T> : IEquatable<Optional<T>>, Optional<T>.IUnionMembers {
+#else
 public readonly struct Optional<T> : IEquatable<Optional<T>> {
+#endif
+
+#if NET11_0_OR_GREATER
+	/// <summary>
+	/// The union cases of <see cref="Optional{T}"/>: the value, or <see cref="Cirreum.None"/> when empty.
+	/// </summary>
+	/// <remarks>
+	/// Lets a <c>switch</c> match an optional by its cases, with exhaustiveness checking:
+	/// <c>optional switch { T value => …, None => … }</c>.
+	/// </remarks>
+	public interface IUnionMembers {
+
+		/// <summary>Creates an optional holding a value.</summary>
+		/// <param name="value">The value.</param>
+		/// <returns>An optional with the value, or an empty optional when <paramref name="value"/> is null.</returns>
+		public static Optional<T> Create(T value) => Optional.From(value);
+
+		/// <summary>Creates an empty optional.</summary>
+		/// <param name="value">The <see cref="Cirreum.None"/> value.</param>
+		/// <returns>An empty optional.</returns>
+		public static Optional<T> Create(Cirreum.None value) => default;
+
+		/// <summary>Gets the active case: the value, or <see cref="Cirreum.None"/> when empty.</summary>
+		object? Value { get; }
+
+		/// <summary>Gets whether the optional holds a case; always <see langword="true"/>.</summary>
+		bool HasValue { get; }
+
+		/// <summary>Gets the value without boxing.</summary>
+		/// <param name="value">The value, when present.</param>
+		/// <returns><see langword="true"/> when a value is present.</returns>
+		bool TryGetValue(out T value);
+
+		/// <summary>Gets the empty case without boxing.</summary>
+		/// <param name="value">The <see cref="Cirreum.None"/> value, when empty.</param>
+		/// <returns><see langword="true"/> when the optional is empty.</returns>
+		bool TryGetValue(out Cirreum.None value);
+
+	}
+
+	object? IUnionMembers.Value => this._hasValue ? this._value : Cirreum.None.Boxed;
+
+	bool IUnionMembers.HasValue => true;
+
+	bool IUnionMembers.TryGetValue(out T value) {
+		value = this._value!;
+		return this._hasValue;
+	}
+
+	bool IUnionMembers.TryGetValue(out Cirreum.None value) {
+		value = default;
+		return !this._hasValue;
+	}
+#endif
 
 	private readonly bool _hasValue;
 	private readonly T? _value;
@@ -35,7 +93,7 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 	/// <summary>
 	/// Represents an empty optional with no value.
 	/// </summary>
-	public static Optional<T> Empty => default;
+	public static Optional<T> None => default;
 
 
 	/// <summary>
@@ -61,7 +119,7 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 	/// </summary>
 	[MemberNotNullWhen(false, nameof(Value))]
 	[MemberNotNullWhen(false, nameof(_value))]
-	public bool IsEmpty => !this._hasValue;
+	public bool IsNone => !this._hasValue;
 
 	/// <summary>
 	/// Gets the value if present.
@@ -102,13 +160,13 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 	/// <typeparam name="TResult">The type of the transformed value.</typeparam>
 	/// <param name="selector">The transformation function.</param>
 	/// <returns>An <see cref="Optional{TResult}"/> containing the transformed value if present;
-	/// otherwise, <see cref="Optional{TResult}.Empty"/>.</returns>
+	/// otherwise, <see cref="Optional{TResult}.None"/>.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="selector"/> is null.</exception>
 	public Optional<TResult> Map<TResult>(Func<T, TResult> selector) {
 		ArgumentNullException.ThrowIfNull(selector);
 		return this._hasValue
 			? Optional.From(selector(this._value!))
-			: Optional<TResult>.Empty;
+			: Optional<TResult>.None;
 	}
 
 	/// <summary>
@@ -116,13 +174,13 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 	/// </summary>
 	/// <typeparam name="TResult">The type of the value in the chained optional.</typeparam>
 	/// <param name="selector">The function that returns the next optional.</param>
-	/// <returns>The result of the chained operation if present; otherwise, <see cref="Optional{TResult}.Empty"/>.</returns>
+	/// <returns>The result of the chained operation if present; otherwise, <see cref="Optional{TResult}.None"/>.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="selector"/> is null.</exception>
 	public Optional<TResult> Then<TResult>(Func<T, Optional<TResult>> selector) {
 		ArgumentNullException.ThrowIfNull(selector);
 		return this._hasValue
 			? selector(this._value!)
-			: Optional<TResult>.Empty;
+			: Optional<TResult>.None;
 	}
 
 	/// <summary>
@@ -130,46 +188,46 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 	/// </summary>
 	/// <typeparam name="TResult">The type of the value produced by the projection.</typeparam>
 	/// <param name="onValue">Function invoked when the optional has a value.</param>
-	/// <param name="onEmpty">Function invoked when the optional is empty.</param>
-	/// <returns>The value produced by either <paramref name="onValue"/> or <paramref name="onEmpty"/>.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="onValue"/> or <paramref name="onEmpty"/> is null.</exception>
-	public TResult Match<TResult>(Func<T, TResult> onValue, Func<TResult> onEmpty) {
+	/// <param name="onNone">Function invoked when the optional is empty.</param>
+	/// <returns>The value produced by either <paramref name="onValue"/> or <paramref name="onNone"/>.</returns>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="onValue"/> or <paramref name="onNone"/> is null.</exception>
+	public TResult Match<TResult>(Func<T, TResult> onValue, Func<TResult> onNone) {
 		ArgumentNullException.ThrowIfNull(onValue);
-		ArgumentNullException.ThrowIfNull(onEmpty);
+		ArgumentNullException.ThrowIfNull(onNone);
 		return this._hasValue
 			? onValue(this._value!)
-			: onEmpty();
+			: onNone();
 	}
 
 	/// <summary>
 	/// Executes one of the provided actions based on whether the optional has a value.
 	/// </summary>
 	/// <param name="onValue">Action invoked when the optional has a value.</param>
-	/// <param name="onEmpty">Action invoked when the optional is empty.</param>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="onValue"/> or <paramref name="onEmpty"/> is null.</exception>
-	public void Switch(Action<T> onValue, Action onEmpty) {
+	/// <param name="onNone">Action invoked when the optional is empty.</param>
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="onValue"/> or <paramref name="onNone"/> is null.</exception>
+	public void Switch(Action<T> onValue, Action onNone) {
 		ArgumentNullException.ThrowIfNull(onValue);
-		ArgumentNullException.ThrowIfNull(onEmpty);
+		ArgumentNullException.ThrowIfNull(onNone);
 
 		if (this._hasValue) {
 			onValue(this._value!);
 			return;
 		}
 
-		onEmpty();
+		onNone();
 	}
 
 	/// <summary>
 	/// Filters the optional based on a predicate.
 	/// </summary>
 	/// <param name="predicate">The condition to test the value against.</param>
-	/// <returns>This optional if present and the predicate returns true; otherwise, <see cref="Empty"/>.</returns>
+	/// <returns>This optional if present and the predicate returns true; otherwise, <see cref="None"/>.</returns>
 	/// <exception cref="ArgumentNullException">Thrown when <paramref name="predicate"/> is null.</exception>
 	public Optional<T> Where(Func<T, bool> predicate) {
 		ArgumentNullException.ThrowIfNull(predicate);
 		return this._hasValue && predicate(this._value!)
 			? this
-			: Empty;
+			: None;
 	}
 
 	/// <summary>
@@ -201,14 +259,14 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 	/// <summary>
 	/// Converts this optional to a <see cref="Result{T}"/>, using the specified error if empty.
 	/// </summary>
-	/// <param name="errorIfEmpty">The exception to use if this optional is empty.</param>
+	/// <param name="errorIfNone">The exception to use if this optional is empty.</param>
 	/// <returns>A successful <see cref="Result{T}"/> if present; otherwise, a failed result.</returns>
-	/// <exception cref="ArgumentNullException">Thrown when <paramref name="errorIfEmpty"/> is null.</exception>
-	public Result<T> ToResult(Exception errorIfEmpty) {
-		ArgumentNullException.ThrowIfNull(errorIfEmpty);
+	/// <exception cref="ArgumentNullException">Thrown when <paramref name="errorIfNone"/> is null.</exception>
+	public Result<T> ToResult(Exception errorIfNone) {
+		ArgumentNullException.ThrowIfNull(errorIfNone);
 		return this._hasValue
 			? Result<T>.Success(this._value!)
-			: Result<T>.Fail(errorIfEmpty);
+			: Result<T>.Fail(errorIfNone);
 	}
 
 	/// <summary>
@@ -249,7 +307,7 @@ public readonly struct Optional<T> : IEquatable<Optional<T>> {
 
 	/// <inheritdoc />
 	public override string ToString() =>
-		this._hasValue ? $"HasValue({this._value})" : "IsEmpty";
+		this._hasValue ? $"HasValue({this._value})" : "None";
 
 	/// <summary>
 	/// Determines whether two <see cref="Optional{T}"/> instances are equal.

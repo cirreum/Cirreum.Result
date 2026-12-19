@@ -16,7 +16,7 @@ public class OptionalTests {
 
 		// Assert
 		Assert.IsTrue(optional.HasValue);
-		Assert.IsFalse(optional.IsEmpty);
+		Assert.IsFalse(optional.IsNone);
 		Assert.AreEqual("hello", optional.Value);
 	}
 
@@ -30,13 +30,13 @@ public class OptionalTests {
 	}
 
 	[TestMethod]
-	public void Empty_CreatesOptionalWithNoValue() {
+	public void None_CreatesOptionalWithNoValue() {
 		// Arrange & Act
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Assert
 		Assert.IsFalse(optional.HasValue);
-		Assert.IsTrue(optional.IsEmpty);
+		Assert.IsTrue(optional.IsNone);
 	}
 
 	[TestMethod]
@@ -59,9 +59,9 @@ public class OptionalTests {
 	}
 
 	[TestMethod]
-	public void StaticEmpty_CreatesOptionalWithNoValue() {
+	public void StaticNone_CreatesOptionalWithNoValue() {
 		// Arrange & Act
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Assert
 		Assert.IsFalse(optional.HasValue);
@@ -86,7 +86,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void Value_WhenEmpty_ThrowsInvalidOperationException() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act & Assert
 		Assert.Throws<InvalidOperationException>(() => _ = optional.Value);
@@ -108,7 +108,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void TryGetValue_WhenEmpty_ReturnsFalseAndOutputsDefault() {
 		// Arrange
-		var optional = Optional<string>.Empty;
+		var optional = Optional<string>.None;
 
 		// Act
 		var success = optional.TryGetValue(out var value);
@@ -134,7 +134,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void Deconstruct_WhenEmpty_ReturnsComponents() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act
 		var (hasValue, value) = optional;
@@ -164,7 +164,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void Map_WhenEmpty_ReturnsEmpty() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var selectorCalled = false;
 
 		// Act
@@ -219,7 +219,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void Then_WhenEmpty_ReturnsEmpty() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var selectorCalled = false;
 
 		// Act
@@ -239,7 +239,7 @@ public class OptionalTests {
 		var optional = Optional.From(5);
 
 		// Act
-		var chained = optional.Then(_ => Optional<string>.Empty);
+		var chained = optional.Then(_ => Optional<string>.None);
 
 		// Assert
 		Assert.IsFalse(chained.HasValue);
@@ -266,21 +266,21 @@ public class OptionalTests {
 		// Act
 		var result = optional.Match(
 			onValue: v => $"Got: {v}",
-			onEmpty: () => "Empty");
+			onNone: () => "Empty");
 
 		// Assert
 		Assert.AreEqual("Got: 42", result);
 	}
 
 	[TestMethod]
-	public void Match_WhenEmpty_InvokesOnEmpty() {
+	public void Match_WhenEmpty_InvokesOnNone() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act
 		var result = optional.Match(
 			onValue: v => $"Got: {v}",
-			onEmpty: () => "Empty");
+			onNone: () => "Empty");
 
 		// Assert
 		Assert.AreEqual("Empty", result);
@@ -297,7 +297,7 @@ public class OptionalTests {
 	}
 
 	[TestMethod]
-	public void Match_ThrowsArgumentNullException_WhenOnEmptyIsNull() {
+	public void Match_ThrowsArgumentNullException_WhenOnNoneIsNull() {
 		// Arrange
 		var optional = Optional.From(1);
 
@@ -315,7 +315,7 @@ public class OptionalTests {
 		// Arrange
 		var optional = Optional.From(10);
 		var onValueCalled = false;
-		var onEmptyCalled = false;
+		var onNoneCalled = false;
 		var receivedValue = 0;
 
 		// Act
@@ -324,29 +324,29 @@ public class OptionalTests {
 				onValueCalled = true;
 				receivedValue = v;
 			},
-			onEmpty: () => onEmptyCalled = true);
+			onNone: () => onNoneCalled = true);
 
 		// Assert
 		Assert.IsTrue(onValueCalled);
-		Assert.IsFalse(onEmptyCalled);
+		Assert.IsFalse(onNoneCalled);
 		Assert.AreEqual(10, receivedValue);
 	}
 
 	[TestMethod]
-	public void Switch_WhenEmpty_InvokesOnEmpty() {
+	public void Switch_WhenEmpty_InvokesOnNone() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var onValueCalled = false;
-		var onEmptyCalled = false;
+		var onNoneCalled = false;
 
 		// Act
 		optional.Switch(
 			onValue: _ => onValueCalled = true,
-			onEmpty: () => onEmptyCalled = true);
+			onNone: () => onNoneCalled = true);
 
 		// Assert
 		Assert.IsFalse(onValueCalled);
-		Assert.IsTrue(onEmptyCalled);
+		Assert.IsTrue(onNoneCalled);
 	}
 
 	[TestMethod]
@@ -360,7 +360,7 @@ public class OptionalTests {
 	}
 
 	[TestMethod]
-	public void Switch_ThrowsArgumentNullException_WhenOnEmptyIsNull() {
+	public void Switch_ThrowsArgumentNullException_WhenOnNoneIsNull() {
 		// Arrange
 		var optional = Optional.From(1);
 
@@ -401,7 +401,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void Where_WhenEmpty_ReturnsEmpty() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var predicateCalled = false;
 
 		// Act
@@ -443,7 +443,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void GetValueOrDefault_WhenEmpty_ReturnsDefaultValue() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act
 		var value = optional.GetValueOrDefault(99);
@@ -472,7 +472,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void GetValueOrDefault_WithFactory_WhenEmpty_InvokesFactory() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act
 		var value = optional.GetValueOrDefault(() => 99);
@@ -510,7 +510,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void GetValueOrNull_WhenEmpty_ReturnsNull() {
 		// Arrange
-		var optional = Optional<string>.Empty;
+		var optional = Optional<string>.None;
 
 		// Act
 		var value = optional.GetValueOrNull();
@@ -534,7 +534,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void GetValueOrNull_WithValueType_WhenEmpty_ReturnsDefault() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act
 		var value = optional.GetValueOrNull();
@@ -563,7 +563,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void ToResult_WhenEmpty_ReturnsFailedResult() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var ex = new InvalidOperationException("No value");
 
 		// Act
@@ -595,7 +595,7 @@ public class OptionalTests {
 	[TestMethod]
 	public void ToResult_WithFactory_WhenEmpty_InvokesFactoryAndReturnsFailedResult() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 		var ex = new InvalidOperationException("No value");
 
 		// Act
@@ -657,8 +657,8 @@ public class OptionalTests {
 	[TestMethod]
 	public void Equals_TwoEmptyOptionals_AreEqual() {
 		// Arrange
-		var optional1 = Optional<int>.Empty;
-		var optional2 = Optional<int>.Empty;
+		var optional1 = Optional<int>.None;
+		var optional2 = Optional<int>.None;
 
 		// Act & Assert
 		Assert.AreEqual(optional1, optional2);
@@ -669,7 +669,7 @@ public class OptionalTests {
 	public void Equals_OptionalWithValue_AndEmptyOptional_AreNotEqual() {
 		// Arrange
 		var optional1 = Optional.From(42);
-		var optional2 = Optional<int>.Empty;
+		var optional2 = Optional<int>.None;
 
 		// Act & Assert
 		Assert.AreNotEqual(optional1, optional2);
@@ -709,8 +709,8 @@ public class OptionalTests {
 	[TestMethod]
 	public void GetHashCode_TwoEmptyOptionals_HaveSameHashCode() {
 		// Arrange
-		var optional1 = Optional<int>.Empty;
-		var optional2 = Optional<int>.Empty;
+		var optional1 = Optional<int>.None;
+		var optional2 = Optional<int>.None;
 
 		// Act & Assert
 		Assert.AreEqual(optional1.GetHashCode(), optional2.GetHashCode());
@@ -733,48 +733,48 @@ public class OptionalTests {
 	}
 
 	[TestMethod]
-	public void ToString_WhenEmpty_ReturnsIsEmpty() {
+	public void ToString_WhenEmpty_ReturnsNone() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Act
 		var str = optional.ToString();
 
 		// Assert
-		Assert.AreEqual("IsEmpty", str);
+		Assert.AreEqual("None", str);
 	}
 
 	#endregion
 
-	#region IsEmpty Property
+	#region IsNone Property
 
 	[TestMethod]
-	public void IsEmpty_WhenHasValue_ReturnsFalse() {
+	public void IsNone_WhenHasValue_ReturnsFalse() {
 		// Arrange
 		var optional = Optional.From(42);
 
 		// Assert
-		Assert.IsFalse(optional.IsEmpty);
+		Assert.IsFalse(optional.IsNone);
 	}
 
 	[TestMethod]
-	public void IsEmpty_WhenEmpty_ReturnsTrue() {
+	public void IsNone_WhenEmpty_ReturnsTrue() {
 		// Arrange
-		var optional = Optional<int>.Empty;
+		var optional = Optional<int>.None;
 
 		// Assert
-		Assert.IsTrue(optional.IsEmpty);
+		Assert.IsTrue(optional.IsNone);
 	}
 
 	[TestMethod]
-	public void IsEmpty_IsOppositeOfHasValue() {
+	public void IsNone_IsOppositeOfHasValue() {
 		// Arrange
 		var withValue = Optional.From("test");
-		var empty = Optional<string>.Empty;
+		var empty = Optional<string>.None;
 
 		// Assert
-		Assert.AreEqual(!withValue.HasValue, withValue.IsEmpty);
-		Assert.AreEqual(!empty.HasValue, empty.IsEmpty);
+		Assert.AreEqual(!withValue.HasValue, withValue.IsNone);
+		Assert.AreEqual(!empty.HasValue, empty.IsNone);
 	}
 
 	#endregion

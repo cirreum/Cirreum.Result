@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 /// <summary>
 /// System.Text.Json converter for <see cref="Optional{T}"/>. Serializes transparently: a present optional writes
 /// its value; an empty optional writes <c>null</c>. Reading <c>null</c> (or a value that deserializes to null)
-/// yields <see cref="Optional{T}.Empty"/>. This makes an <see cref="Optional{T}"/> property indistinguishable on
+/// yields <see cref="Optional{T}.None"/>. This makes an <see cref="Optional{T}"/> property indistinguishable on
 /// the wire from a plain nullable, while round-tripping presence correctly.
 /// </summary>
 /// <typeparam name="T">The optional value type.</typeparam>
@@ -27,11 +27,11 @@ public sealed class OptionalJsonConverter<T> : JsonConverter<Optional<T>> {
 			"source-generated converter for the closed Optional<T> types it (de)serializes.")]
 	public override Optional<T> Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) {
 		if (reader.TokenType == JsonTokenType.Null) {
-			return Optional<T>.Empty;
+			return Optional<T>.None;
 		}
 
 		var value = JsonSerializer.Deserialize<T>(ref reader, options);
-		return value is null ? Optional<T>.Empty : Optional<T>.For(value);
+		return value is null ? Optional<T>.None : Optional<T>.For(value);
 	}
 
 	/// <inheritdoc />

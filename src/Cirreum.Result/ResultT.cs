@@ -15,7 +15,65 @@ using System.Text.Json.Serialization;
 /// thread-safe for read-only usage and is commonly used in functional and error-handling scenarios.</remarks>
 /// <typeparam name="T">The type of the value returned if the operation is successful.</typeparam>
 [JsonConverter(typeof(ResultJsonConverterFactory))]
+#if NET11_0_OR_GREATER
+[System.Runtime.CompilerServices.Union]
+public readonly struct Result<T> : IResult<T>, IEquatable<Result<T>>, Result<T>.IUnionMembers {
+#else
 public readonly struct Result<T> : IResult<T>, IEquatable<Result<T>> {
+#endif
+
+#if NET11_0_OR_GREATER
+	/// <summary>
+	/// The union cases of <see cref="Result{T}"/>: the success value, or the failure <see cref="Exception"/>.
+	/// </summary>
+	/// <remarks>
+	/// Lets a <c>switch</c> match a result by its cases, with exhaustiveness checking:
+	/// <c>result switch { T value => …, Exception error => … }</c>.
+	/// </remarks>
+	public interface IUnionMembers {
+
+		/// <summary>Creates a successful result.</summary>
+		/// <param name="value">The success value.</param>
+		/// <returns>A successful result.</returns>
+		public static Result<T> Create(T value) => Success(value);
+
+		/// <summary>Creates a failed result.</summary>
+		/// <param name="value">The error.</param>
+		/// <returns>A failed result.</returns>
+		public static Result<T> Create(Exception value) => Fail(value);
+
+		/// <summary>Gets the active case: the value on success, the error on failure.</summary>
+		object? Value { get; }
+
+		/// <summary>Gets whether the result holds a case; <see langword="false"/> only for an uninitialized result.</summary>
+		bool HasValue { get; }
+
+		/// <summary>Gets the success value without boxing.</summary>
+		/// <param name="value">The success value, when successful.</param>
+		/// <returns><see langword="true"/> when the result is successful.</returns>
+		bool TryGetValue(out T value);
+
+		/// <summary>Gets the error.</summary>
+		/// <param name="value">The error, when failed.</param>
+		/// <returns><see langword="true"/> when the result is failed.</returns>
+		bool TryGetValue(out Exception value);
+
+	}
+
+	object? IUnionMembers.Value => this._isSuccess ? this._value : this._error;
+
+	bool IUnionMembers.HasValue => this._isSuccess || this._error is not null;
+
+	bool IUnionMembers.TryGetValue(out T value) {
+		value = this._value!;
+		return this._isSuccess;
+	}
+
+	bool IUnionMembers.TryGetValue(out Exception value) {
+		value = this._error!;
+		return !this._isSuccess && this._error is not null;
+	}
+#endif
 
 	/// <summary>
 	/// Creates a successful result with the specified value.

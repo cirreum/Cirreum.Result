@@ -6,11 +6,11 @@
 public static class Optional {
 
 	/// <summary>
-	/// Creates an optional containing the specified value, or <see cref="Optional{T}.Empty"/> if null.
+	/// Creates an optional containing the specified value, or <see cref="Optional{T}.None"/> if null.
 	/// </summary>
 	/// <typeparam name="T">The type of the value.</typeparam>
 	/// <param name="value">The value to wrap.</param>
-	/// <returns>An <see cref="Optional{T}"/> containing the value, or <see cref="Optional{T}.Empty"/> if null.</returns>
+	/// <returns>An <see cref="Optional{T}"/> containing the value, or <see cref="Optional{T}.None"/> if null.</returns>
 	public static Optional<T> From<T>(T? value) =>
 		value is null ? default : Optional<T>.For(value);
 

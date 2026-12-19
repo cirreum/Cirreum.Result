@@ -20,11 +20,11 @@ public class OptionalSerializationTests {
 
 	[TestMethod]
 	public void Empty_SerializesToNull_AndRoundTrips() {
-		var json = JsonSerializer.Serialize(Optional<int>.Empty);
+		var json = JsonSerializer.Serialize(Optional<int>.None);
 		Assert.AreEqual("null", json, "An empty optional serializes as null.");
 
 		var back = JsonSerializer.Deserialize<Optional<int>>(json);
-		Assert.IsTrue(back.IsEmpty);
+		Assert.IsTrue(back.IsNone);
 	}
 
 	[TestMethod]
@@ -51,14 +51,14 @@ public class OptionalSerializationTests {
 	public void AsProperty_PresentAndEmpty_RoundTrip() {
 		var holder = new Holder {
 			Name = Optional<string>.For("Ada"),
-			Nickname = Optional<string>.Empty
+			Nickname = Optional<string>.None
 		};
 
 		var back = JsonSerializer.Deserialize<Holder>(JsonSerializer.Serialize(holder, Web), Web)!;
 
 		Assert.IsTrue(back.Name.HasValue);
 		Assert.AreEqual("Ada", back.Name.Value);
-		Assert.IsTrue(back.Nickname.IsEmpty);
+		Assert.IsTrue(back.Nickname.IsNone);
 	}
 
 	public sealed record SampleDto(string Name, int Age);

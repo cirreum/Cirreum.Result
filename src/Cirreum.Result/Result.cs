@@ -9,7 +9,65 @@ using System.Text.Json.Serialization;
 /// Represents the result of an operation without a typed value.
 /// </summary>
 [JsonConverter(typeof(ResultJsonConverterFactory))]
+#if NET11_0_OR_GREATER
+[System.Runtime.CompilerServices.Union]
+public readonly struct Result : IResult, IEquatable<Result>, Result.IUnionMembers {
+#else
 public readonly struct Result : IResult, IEquatable<Result> {
+#endif
+
+#if NET11_0_OR_GREATER
+	/// <summary>
+	/// The union cases of <see cref="Result"/>: <see cref="Unit"/> on success, or the failure <see cref="Exception"/>.
+	/// </summary>
+	/// <remarks>
+	/// Lets a <c>switch</c> match a result by its cases, with exhaustiveness checking:
+	/// <c>result switch { Unit => …, Exception error => … }</c>.
+	/// </remarks>
+	public interface IUnionMembers {
+
+		/// <summary>Creates a successful result.</summary>
+		/// <param name="value">The unit value.</param>
+		/// <returns>A successful result.</returns>
+		public static Result Create(Unit value) => Success;
+
+		/// <summary>Creates a failed result.</summary>
+		/// <param name="value">The error.</param>
+		/// <returns>A failed result.</returns>
+		public static Result Create(Exception value) => Fail(value);
+
+		/// <summary>Gets the active case: <see cref="Unit"/> on success, the error on failure.</summary>
+		object? Value { get; }
+
+		/// <summary>Gets whether the result holds a case; <see langword="false"/> only for an uninitialized result.</summary>
+		bool HasValue { get; }
+
+		/// <summary>Gets the success case without boxing.</summary>
+		/// <param name="value">The unit value, when successful.</param>
+		/// <returns><see langword="true"/> when the result is successful.</returns>
+		bool TryGetValue(out Unit value);
+
+		/// <summary>Gets the error.</summary>
+		/// <param name="value">The error, when failed.</param>
+		/// <returns><see langword="true"/> when the result is failed.</returns>
+		bool TryGetValue(out Exception value);
+
+	}
+
+	object? IUnionMembers.Value => this._isSuccess ? Unit.Value : this._error;
+
+	bool IUnionMembers.HasValue => this._isSuccess || this._error is not null;
+
+	bool IUnionMembers.TryGetValue(out Unit value) {
+		value = default;
+		return this._isSuccess;
+	}
+
+	bool IUnionMembers.TryGetValue(out Exception value) {
+		value = this._error!;
+		return !this._isSuccess && this._error is not null;
+	}
+#endif
 
 	/// <summary>
 	/// Represents a successful result with no associated error information.

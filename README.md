@@ -27,6 +27,7 @@ Provides a complete toolkit for functional, exception‑free control flow with *
 - **Inspection helpers**: `Inspect`, `InspectTry`.
 - **Composable monad API**:
   `Map`, `Then`, `Match`, `Switch`, `TryGetValue`, `TryGetError`, and more.
+- **C# union pattern matching (.NET 11)**: `switch` on a result's cases with exhaustiveness checking.
 - **Ergonomic extension methods** for async workflows.
 - **Zero exceptions for control flow**—exceptions are captured as failures.
 - **System.Text.Json‑ready**: `Result`, `Result<T>`, and `Optional<T>` round‑trip out of the box (no registration); Native‑AOT‑friendly via source generation.
@@ -45,9 +46,8 @@ Result is built for modern, high-performance .NET, with first-class support for:
 
 | TFM              | Status       | Notes                                                           |
 | ---------------- | ------------ | --------------------------------------------------------------- |
-| **.NET 10**      | ✔️ Primary   | Latest runtime/JIT optimizations. Best performance.             |
-| **.NET 9**       | ✔️ Supported | Fully compatible. Same performance envelope for most scenarios. |
-| **.NET 8 (LTS)** | ✔️ Supported | Ideal for production stability; fully compatible.               |
+| **.NET 11**      | ✔️ Primary   | Adds C# union pattern matching (switch on a result's cases).  |
+| **.NET 10 (LTS)**| ✔️ Supported | Full monad surface; no union pattern matching.                  |
 
 ---
 
@@ -81,6 +81,36 @@ var result =
         .Map(user => user.Id)
         .Then(LogCreation);
 ```
+
+---
+
+## 🔀 Pattern Matching With switch (.NET 11)
+
+On .NET 11, Result<T>, Result and Optional<T> are C# unions: a switch matches the case a result holds, and the compiler warns when a case is missing.
+
+`csharp
+var message = CreateUser("Alice") switch {
+    User user => $"Created {user.Name}",
+    ArgumentException error => $"Invalid: {error.Message}",
+    Exception error => $"Failed: {error.Message}",
+};
+
+var status = SaveUser(user) switch {
+    Unit => "Saved",
+    Exception error => error.Message,
+};
+
+var display = FindUser(id) switch {
+    User user => user.DisplayName,
+    None => "Unknown",
+};
+`
+
+- The cases are T and Exception for Result<T>, Unit and Exception for Result, and T and None for Optional<T>.
+- Matching allocates nothing, and wait works inside the arms.
+- Match and Switch are unchanged; switch is an addition.
+- A type pattern on a result tests the **case**, not the struct: ailed is IResult is alse, because a failure holds an Exception. Use IsSuccess / IsFailure to test the outcome.
+- An uninitialized default(Result<T>) holds no case, so a switch on it throws SwitchExpressionException. No factory, conversion or deserialization produces one.
 
 ---
 
@@ -120,10 +150,10 @@ var name = Optional<string>.For("John");
 
 // When the value might be null (null-safe)
 var user = _db.Users.Find(id);
-var userOptional = Optional.From(user);  // Returns Empty if null
+var userOptional = Optional.From(user);  // Returns None if null
 
 // Explicit empty
-var empty = Optional<int>.Empty;
+var empty = Optional<int>.None;
 ```
 
 ### Using Optionals
@@ -131,7 +161,7 @@ var empty = Optional<int>.Empty;
 Optional<User> FindUser(int id)
 {
     var user = _db.Users.Find(id);
-    return Optional.From(user);  // Returns Empty if null
+    return Optional.From(user);  // Returns None if null
 }
 
 // Chaining
@@ -142,7 +172,7 @@ var displayName = FindUser(id)
 // Pattern matching
 FindUser(id).Switch(
     onValue: user => Console.WriteLine($"Found: {user.Name}"),
-    onEmpty: () => Console.WriteLine("User not found"));
+    onNone: () => Console.WriteLine("User not found"));
 
 // Convert to Result when absence is an error
 var result = FindUser(id)
@@ -364,7 +394,7 @@ var back = JsonSerializer.Deserialize<Result<int>>(json);
 
 ```csharp
 JsonSerializer.Serialize(Optional<int>.For(5));   // 5
-JsonSerializer.Serialize(Optional<int>.Empty);     // null
+JsonSerializer.Serialize(Optional<int>.None);      // null
 ```
 
 ### Failures and the error surrogate
@@ -428,9 +458,9 @@ All of the above, plus:
 
 ### `Optional<T>`
 
-- `HasValue`, `IsEmpty`, `Value`, `TryGetValue`
+- `HasValue`, `IsNone`, `Value`, `TryGetValue`
 - `For(T non-null)` - creates Optional from non-null value
-- `Empty` - static property for empty optional
+- `None` - static property for an empty optional
 - `Map`, `Then`, `Match`, `Switch`, `Where`
 - `GetValueOrDefault(T)`, `GetValueOrDefault(Func<T>)`, `GetValueOrNull()`
 - `ToResult(Exception)` for converting to `Result<T>`
