@@ -46,7 +46,7 @@ Result is built for modern, high-performance .NET, with first-class support for:
 
 | TFM              | Status       | Notes                                                           |
 | ---------------- | ------------ | --------------------------------------------------------------- |
-| **.NET 11**      | ✔️ Primary   | Adds C# union pattern matching (switch on a result's cases).  |
+| **.NET 11**      | ✔️ Primary   | Adds C# union pattern matching (`switch` on a result's cases).  |
 | **.NET 10 (LTS)**| ✔️ Supported | Full monad surface; no union pattern matching.                  |
 
 ---
@@ -84,11 +84,11 @@ var result =
 
 ---
 
-## 🔀 Pattern Matching With switch (.NET 11)
+## 🔀 Pattern Matching With `switch` (.NET 11)
 
-On .NET 11, Result<T>, Result and Optional<T> are C# unions: a switch matches the case a result holds, and the compiler warns when a case is missing.
+On .NET 11, `Result<T>`, `Result` and `Optional<T>` are C# unions: a `switch` matches the case a result holds, and the compiler warns when a case is missing.
 
-`csharp
+```csharp
 var message = CreateUser("Alice") switch {
     User user => $"Created {user.Name}",
     ArgumentException error => $"Invalid: {error.Message}",
@@ -104,13 +104,13 @@ var display = FindUser(id) switch {
     User user => user.DisplayName,
     None => "Unknown",
 };
-`
+```
 
-- The cases are T and Exception for Result<T>, Unit and Exception for Result, and T and None for Optional<T>.
-- Matching allocates nothing, and wait works inside the arms.
-- Match and Switch are unchanged; switch is an addition.
-- A type pattern on a result tests the **case**, not the struct: ailed is IResult is alse, because a failure holds an Exception. Use IsSuccess / IsFailure to test the outcome.
-- An uninitialized default(Result<T>) holds no case, so a switch on it throws SwitchExpressionException. No factory, conversion or deserialization produces one.
+- The cases are `T` and `Exception` for `Result<T>`, `Unit` and `Exception` for `Result`, and `T` and `None` for `Optional<T>`.
+- Matching allocates nothing, and `await` works inside the arms.
+- `Match` and `Switch` are unchanged; `switch` is an addition.
+- A type pattern on a result tests the **case**, not the struct: `failed is IResult` is `false`, because a failure holds an `Exception`. Use `IsSuccess` / `IsFailure` to test the outcome.
+- An uninitialized `default(Result<T>)` holds no case, so a `switch` on it throws `SwitchExpressionException`. No factory, conversion or deserialization produces one.
 
 ---
 
